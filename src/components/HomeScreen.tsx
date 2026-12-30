@@ -28,10 +28,7 @@ import { AmbulanceVehicleIcon } from './AmbulanceVehicleIcon';
 import { AuthenticatedProfile } from './AuthenticatedProfile';
 import { BrandHeader } from './BrandHeader';
 import { DispatchMapScreen } from './DispatchMapScreen';
-import {
-  SlideToRequestSlider,
-  TIER_EQUIPMENT_DETAILS,
-} from './SlideToRequestSlider';
+import { TIER_EQUIPMENT_DETAILS } from './SlideToRequestSlider';
 
 export type HomeSubView = 'home' | 'tiers' | 'medical-id' | 'history';
 
@@ -2443,7 +2440,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </section>
           </div>
 
-            {/* Bottom-Anchored Frosted Glassmorphism Slide-to-Request Dock */}
+            {/* Bottom-Anchored Frosted Glassmorphism Continue-to-Dispatch Dock */}
             <div
               style={{
                 background:
@@ -2465,19 +2462,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 }}
               />
               <div className="relative z-10">
-                <SlideToRequestSlider
-                  label={
-                    activeDispatch
-                      ? `Slide to Track ${activeDispatch.unitCode}`
-                      : `Slide to Request ${TIER_EQUIPMENT_DETAILS[selectedTierObj.id].shortLabel}`
-                  }
-                  fareLabel={activeDispatch ? undefined : selectedTierObj.rateLabel}
-                  confirmingLabel={
-                    activeDispatch ? 'Opening live map…' : 'Dispatching live unit…'
-                  }
+                <button
+                  type="button"
                   disabled={launchingDispatch}
-                  onConfirm={launchInstantDispatch}
-                />
+                  onClick={launchInstantDispatch}
+                  aria-label={
+                    activeDispatch
+                      ? `Track ${activeDispatch.unitCode} on live map`
+                      : `Continue to Dispatch · ${TIER_EQUIPMENT_DETAILS[selectedTierObj.id].shortLabel} · ${selectedTierObj.rateLabel}`
+                  }
+                  style={{
+                    background: 'linear-gradient(180deg, #0B0F17 0%, #161F30 100%)',
+                    boxShadow:
+                      'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 26px -8px rgba(225,25,32,0.34), 0 6px 16px -4px rgba(15,23,42,0.34)',
+                  }}
+                  className="mx-auto flex h-[54px] w-full max-w-none sm:max-w-[440px] items-center justify-center gap-2.5 rounded-full border border-white/15 px-5 text-[15px] font-bold tracking-[-0.01em] text-white transition-all duration-150 hover:brightness-110 active:scale-[0.985] disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11920] focus-visible:ring-offset-2 focus-visible:ring-offset-[#C8D3E0]"
+                >
+                  {launchingDispatch ? (
+                    <>
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" aria-hidden="true" />
+                      <span className="truncate whitespace-nowrap">
+                        {activeDispatch ? 'Opening live map…' : 'Opening dispatch…'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="truncate whitespace-nowrap tabular-nums">
+                        {activeDispatch
+                          ? `Track ${activeDispatch.unitCode} · Live Map`
+                          : `Continue to Dispatch · ${selectedTierObj.rateLabel}`}
+                      </span>
+                      <ArrowRight className="h-4.5 w-4.5 shrink-0 text-[#E11920]" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </>
