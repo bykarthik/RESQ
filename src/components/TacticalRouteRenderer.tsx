@@ -26,21 +26,6 @@ function toLatLngPoint(
   };
 }
 
-function extractDirectionsPath(route: google.maps.DirectionsRoute): LatLngPoint[] {
-  const stepPoints: LatLngPoint[] = [];
-  for (const leg of route.legs ?? []) {
-    for (const step of leg.steps ?? []) {
-      for (const pt of step.path ?? []) {
-        stepPoints.push(toLatLngPoint(pt));
-      }
-    }
-  }
-  if (stepPoints.length >= 2) {
-    return stepPoints;
-  }
-  return (route.overview_path ?? []).map(toLatLngPoint);
-}
-
 const ROUTE_POLYLINE_OPTIONS: google.maps.PolylineOptions = {
   strokeColor: '#FF2D78',
   strokeOpacity: 0.94,
@@ -159,11 +144,15 @@ export const TacticalRouteRenderer: React.FC<TacticalRouteRendererProps> = ({
       fitGeometryBounds(params.preferredBounds, geometry);
 
       const resolvedDistance =
-        params.distanceMeters && params.distanceMeters > 0
+        typeof params.distanceMeters === 'number' &&
+        Number.isFinite(params.distanceMeters) &&
+        params.distanceMeters > 0
           ? params.distanceMeters
           : Math.round(geometry.totalDistanceMeters);
       const resolvedDuration =
-        params.durationMillis && params.durationMillis > 0
+        typeof params.durationMillis === 'number' &&
+        Number.isFinite(params.durationMillis) &&
+        params.durationMillis > 0
           ? params.durationMillis
           : Math.max(60000, Math.round((resolvedDistance / 400) * 60000));
 
@@ -179,59 +168,28 @@ export const TacticalRouteRenderer: React.FC<TacticalRouteRendererProps> = ({
       });
     };
 
-    const runLegacyDirectionsFallback = async () => {
-      try {
-        const directionsService = new routesLib.DirectionsService();
-        const result = await directionsService.route({
-          origin: { lat: originLat, lng: originLng },
-          destination: { lat: destLat, lng: destLng },
-          travelMode: google.maps.TravelMode.DRIVING,
-          provideRouteAlternatives: false,
-        });
-
-        if (cancelled) return;
-
-        const primaryRoute = result.routes?.[0];
-        const rawPath = primaryRoute ? extractDirectionsPath(primaryRoute) : [];
-        if (!primaryRoute || rawPath.length < 2) {
-          commitSingleSourceRoute({
-            rawPath: [
-              { lat: originLat, lng: originLng },
-              { lat: destLat, lng: destLng },
-            ],
-            isFallback: true,
-            errorMessage: 'Road route unavailable; showing direct corridor.',
-          });
-          return;
-        }
-
-        const primaryLeg = primaryRoute.legs?.[0];
-        commitSingleSourceRoute({
-          rawPath,
-          distanceMeters: primaryLeg?.distance?.value,
-          durationMillis: primaryLeg?.duration?.value
-            ? primaryLeg.duration.value * 1000
-            : undefined,
-          preferredBounds: primaryRoute.bounds ?? null,
-          isFallback: false,
-        });
-      } catch (err: unknown) {
-        if (cancelled) return;
-        notifyQuotaIfNeeded(err);
-        commitSingleSourceRoute({
-          rawPath: [
-            { lat: originLat, lng: originLng },
-            { lat: destLat, lng: destLng },
-          ],
-          isFallback: true,
-          errorMessage: 'Live road routing unavailable; showing direct corridor.',
-        });
-      }
+    const commitDirectCorridorFallback = (errorMessage: string) => {
+      commitSingleSourceRoute({
+        rawPath: [
+          { lat: originLat, lng: originLng },
+          { lat: destLat, lng: destLng },
+        ],
+        isFallback: true,
+        errorMessage,
+      });
     };
 
     const runPrimaryRoutesApi = async () => {
       try {
-        const { routes } = await routesLib.Route.computeRoutes({
+        const RouteClass = routesLib.Route ?? google.maps.routes?.Route;
+        if (!RouteClass?.computeRoutes) {
+          commitDirectCorridorFallback(
+            'Live road routing unavailable; showing direct corridor.'
+          );
+          return;
+        }
+
+        const { routes } = await RouteClass.computeRoutes({
           origin: { lat: originLat, lng: originLng },
           destination: { lat: destLat, lng: destLng },
           travelMode: 'DRIVING',
@@ -241,14 +199,18 @@ export const TacticalRouteRenderer: React.FC<TacticalRouteRendererProps> = ({
         if (cancelled) return;
 
         if (!routes || routes.length === 0) {
-          await runLegacyDirectionsFallback();
+          commitDirectCorridorFallback(
+            'Road route unavailable; showing direct corridor.'
+          );
           return;
         }
 
         const primaryRoute = routes[0];
         const rawPath = (primaryRoute.path ?? []).map(toLatLngPoint);
         if (rawPath.length < 2) {
-          await runLegacyDirectionsFallback();
+          commitDirectCorridorFallback(
+            'Road route unavailable; showing direct corridor.'
+          );
           return;
         }
 
@@ -262,7 +224,9 @@ export const TacticalRouteRenderer: React.FC<TacticalRouteRendererProps> = ({
       } catch (err: unknown) {
         if (cancelled) return;
         notifyQuotaIfNeeded(err);
-        await runLegacyDirectionsFallback();
+        commitDirectCorridorFallback(
+          'Live road routing unavailable; showing direct corridor.'
+        );
       }
     };
 
