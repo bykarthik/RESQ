@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronsRight, Loader2 } from 'lucide-react';
 import type { AmbulanceTierId } from '../types/dispatch';
 
 export const TIER_EQUIPMENT_DETAILS: Record<
@@ -50,7 +50,7 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
   const trailRef = useRef<HTMLSpanElement | null>(null);
   const thumbRef = useRef<HTMLSpanElement | null>(null);
 
-  const thumbSize = compact ? 44 : 48;
+  const thumbSize = compact ? 50 : 52;
   const thumbHorizontalTotal = thumbSize + 8;
 
   const dragRef = useRef<{
@@ -336,60 +336,54 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
         onLostPointerCapture={(e) => finishDrag(e, false)}
         onKeyDown={handleKeyDown}
         style={{
-          background:
-            'linear-gradient(180deg, rgba(11, 15, 23, 0.92) 0%, rgba(22, 31, 48, 0.96) 100%)',
-          backdropFilter: 'blur(18px) saturate(150%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+          background: 'linear-gradient(180deg, #0F172A 0%, #111827 100%)',
           boxShadow:
-            'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -8px rgba(15,23,42,0.42)',
+            'inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -8px rgba(15, 23, 42, 0.38)',
         }}
-        className={`group relative mx-auto flex w-full items-center justify-center overflow-hidden rounded-full border border-white/15 select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] focus-visible:ring-offset-2 ${
+        className={`group relative mx-auto flex w-full items-center justify-center overflow-hidden rounded-full border border-white/10 select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E52521] focus-visible:ring-offset-2 ${
           compact
-            ? 'h-[52px] focus-visible:ring-offset-white'
-            : 'h-[56px] max-w-none sm:max-w-[440px] focus-visible:ring-offset-[#C8D3E0]'
+            ? 'h-[58px] focus-visible:ring-offset-white'
+            : 'h-[60px] max-w-none sm:max-w-[440px] focus-visible:ring-offset-[#C8D3E0]'
         } ${
-          disabled || confirmed ? 'cursor-wait opacity-90' : 'cursor-grab active:cursor-grabbing'
+          disabled || confirmed ? 'cursor-wait' : 'cursor-grab active:cursor-grabbing'
         }`}
       >
-        {/* Subtle dark-glass inner highlight */}
+        {/* Subtle recessed rail sheen */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-full"
           style={{
             background:
-              'radial-gradient(90% 100% at 50% 0%, rgba(255,255,255,0.1) 0%, transparent 65%)',
+              'radial-gradient(90% 100% at 50% 0%, rgba(255,255,255,0.05) 0%, transparent 65%)',
           }}
         />
 
-        {/* Dynamic Tier Slide Prompt + Fare */}
+        {/* Bold Tier Slide Prompt + High-Contrast White Fare */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-0 right-3.5 z-[5] flex items-center justify-center transition-opacity duration-150 ${
-            compact ? 'left-[54px]' : 'left-[58px]'
+          className={`pointer-events-none absolute inset-y-0 right-4 z-[5] flex items-center justify-center transition-opacity duration-150 ${
+            compact ? 'left-[62px]' : 'left-[64px]'
           } ${confirmed ? 'opacity-0' : 'opacity-100'}`}
         >
-          <span
-            className={`inline-flex max-w-full items-center justify-center gap-1 truncate font-semibold tracking-[-0.01em] whitespace-nowrap ${
-              compact ? 'text-[12px] sm:text-[13px]' : 'text-[12.5px] sm:text-[13.5px]'
-            }`}
-          >
+          <span className="inline-flex max-w-full items-center justify-center gap-1.5 truncate text-[14px] min-[390px]:text-[15px] font-bold tracking-[0.01em] whitespace-nowrap">
             <span className="resq-slide-shimmer truncate">{label}</span>
             {fareLabel && (
-              <span className="shrink-0 font-bold tabular-nums text-[#34D399]">
+              <span className="shrink-0 font-bold tabular-nums text-white">
                 · {fareLabel}
               </span>
             )}
           </span>
         </span>
 
-        {/* Dynamic emerald fill trail synced 1:1 with thumb */}
+        {/* Crisp RESQ Emergency Red progress trail synced 1:1 with thumb */}
         <span
           ref={trailRef}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-10 rounded-full"
           style={{
-            background: 'linear-gradient(90deg, #065F46 0%, #059669 62%, #10B981 100%)',
-            boxShadow: '0 0 18px rgba(16, 185, 129, 0.48)',
+            background: 'linear-gradient(90deg, #B91C1C 0%, #DC2626 52%, #E52521 100%)',
+            boxShadow:
+              'inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.2)',
             transform: 'translate3d(-100%, 0, 0)',
             willChange: 'transform',
           }}
@@ -399,9 +393,8 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
         {confirmed && (
           <span
             aria-hidden="true"
-            className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[56px] z-20 flex items-center justify-center gap-2 overflow-hidden text-[13px] sm:text-[13.5px] font-semibold text-white whitespace-nowrap"
+            className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[62px] z-20 flex items-center justify-center gap-2 overflow-hidden text-[14.5px] sm:text-[15px] font-bold tracking-[0.01em] text-white whitespace-nowrap"
           >
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" aria-hidden="true" />
             <span className="min-w-0 truncate">{confirmingLabel}</span>
           </span>
         )}
@@ -410,28 +403,33 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
         <span
           ref={thumbRef}
           aria-hidden="true"
-          className={`absolute inset-y-1 left-1 z-30 flex items-center justify-center rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.34)] ring-1 transition-colors duration-150 ${
-            compact ? 'h-[44px] w-[44px]' : 'h-[48px] w-[48px]'
-          } ${
-            confirmed
-              ? 'bg-white text-[#047857] ring-white'
-              : isDragging
-                ? 'bg-white text-[#0F172A] ring-white'
-                : 'bg-white/95 text-[#0F172A] ring-white/85 group-hover:bg-white'
+          className={`absolute inset-y-1 left-1 z-30 flex items-center justify-center rounded-full ${
+            compact ? 'h-[50px] w-[50px]' : 'h-[52px] w-[52px]'
           }`}
           style={{
             transform: 'translate3d(0, 0, 0)',
             willChange: 'transform',
           }}
         >
-          {confirmed ? (
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true" />
-          ) : (
-            <span className="inline-flex items-center">
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <ChevronRight className="-ml-1.5 h-3.5 w-3.5 opacity-60 shrink-0" aria-hidden="true" />
-            </span>
-          )}
+          <span
+            className={`flex h-full w-full items-center justify-center rounded-full transition-all duration-150 ${
+              confirmed
+                ? 'bg-[#E52521] text-white ring-1 ring-white/30 shadow-[0_3px_10px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                : isDragging
+                  ? 'scale-95 bg-white text-[#DC2626] shadow-[0_2px_8px_rgba(0,0,0,0.42),inset_0_-2px_0_rgba(15,23,42,0.08)]'
+                  : 'bg-white text-[#DC2626] shadow-[0_4px_12px_rgba(0,0,0,0.42),inset_0_-2px_0_rgba(15,23,42,0.08)] group-hover:bg-slate-50 group-active:scale-95'
+            }`}
+          >
+            {confirmed ? (
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-white" aria-hidden="true" />
+            ) : (
+              <ChevronsRight
+                className="h-5 w-5 shrink-0"
+                strokeWidth={2.75}
+                aria-hidden="true"
+              />
+            )}
+          </span>
         </span>
       </div>
     </>
