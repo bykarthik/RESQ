@@ -139,6 +139,12 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    setDragTranslateY(0);
+    setCollapsedLiftPx(0);
+    setIsDraggingHandle(false);
+  }, [collapsed]);
+
   const activeTierObj =
     AMBULANCE_TIERS.find((t) => t.id === selectedTier) ?? AMBULANCE_TIERS[1];
 
@@ -390,7 +396,20 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
 
       {collapsed ? (
         /* Collapsed Mini Summary Bar */
-        <div className="shrink-0 flex items-center justify-between gap-3 pt-1 pb-1">
+        <div className="shrink-0 space-y-2 pt-1 pb-1">
+          {dispatchError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#991B1B]"
+            >
+              <AlertTriangle
+                className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#E11920]"
+                aria-hidden="true"
+              />
+              <span>{dispatchError}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onToggleCollapse()}
@@ -456,6 +475,7 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
               {dispatchStage === 'searching' ? 'Dispatching…' : 'Request'}
             </button>
           ) : null}
+          </div>
         </div>
       ) : (
         /* Expanded Sheet Layout: Scrollable Middle + Pinned Footer */
@@ -879,12 +899,12 @@ export const DispatchBottomSheet: React.FC<DispatchBottomSheetProps> = ({
                   className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
                       <ShieldCheck
                         className="h-3.5 w-3.5 shrink-0 text-[#059669]"
                         aria-hidden="true"
                       />
-                      <span>
+                      <span className="truncate">
                         Onboard · {TIER_EQUIPMENT_DETAILS[activeTierObj.id].shortLabel}
                       </span>
                     </span>

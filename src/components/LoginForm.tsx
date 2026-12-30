@@ -108,6 +108,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         return;
       }
 
+      submittingRef.current = true;
       setNotice(null);
       setSubmitting(true);
       try {
@@ -115,11 +116,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         const credential = GoogleAuthProvider.credential(response.credential);
         await signInWithCredential(auth, credential);
       } catch (error) {
-        if (!cancelled) {
+        if (!cancelled && mountedRef.current) {
           setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
         }
       } finally {
-        if (!cancelled) {
+        submittingRef.current = false;
+        if (mountedRef.current) {
           setSubmitting(false);
         }
       }
@@ -204,7 +206,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
     setNotice(null);
 
     const trimmedEmail = email.trim();
@@ -220,11 +222,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await applyAuthPersistence(true);
       const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
-      if (!cred.user.emailVerified) {
+      if (mountedRef.current && !cred.user.emailVerified) {
         switchMode('verify-email');
         setNotice({
           tone: 'info',
@@ -232,15 +235,20 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         });
       }
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
     setNotice(null);
 
     const cleanName = sanitizeText(fullName, 80);
@@ -276,6 +284,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await applyAuthPersistence(true);
@@ -301,21 +310,28 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       }
 
       await sendEmailVerification(cred.user);
-      switchMode('verify-email');
-      setNotice({
-        tone: 'success',
-        message: `Verification link sent to ${trimmedEmail}. Confirm it, then tap Continue.`,
-      });
+      if (mountedRef.current) {
+        switchMode('verify-email');
+        setNotice({
+          tone: 'success',
+          message: `Verification link sent to ${trimmedEmail}. Confirm it, then tap Continue.`,
+        });
+      }
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
     setNotice(null);
 
     const trimmedEmail = email.trim();
@@ -324,39 +340,56 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await sendPasswordResetEmail(auth, trimmedEmail);
-      setNotice({
-        tone: 'success',
-        message: `Reset link sent to ${trimmedEmail}.`,
-      });
+      if (mountedRef.current) {
+        setNotice({
+          tone: 'success',
+          message: `Reset link sent to ${trimmedEmail}.`,
+        });
+      }
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleResendVerification = async () => {
-    if (!unverifiedUser || submitting) return;
+    if (!unverifiedUser || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setNotice(null);
     try {
       await sendEmailVerification(unverifiedUser);
-      setNotice({
-        tone: 'success',
-        message: `Verification link re-sent to ${unverifiedUser.email}.`,
-      });
+      if (mountedRef.current) {
+        setNotice({
+          tone: 'success',
+          message: `Verification link re-sent to ${unverifiedUser.email}.`,
+        });
+      }
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleSwitchAccount = async () => {
-    if (submitting) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       try {
@@ -367,25 +400,35 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       if (auth.currentUser) {
         await signOut(auth);
       }
-      switchMode('login');
+      if (mountedRef.current) {
+        switchMode('login');
+      }
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleCheckVerified = async () => {
-    if (!unverifiedUser || submitting) return;
+    if (!unverifiedUser || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setNotice(null);
     try {
       await unverifiedUser.reload();
       if (!auth.currentUser?.emailVerified) {
-        setNotice({
-          tone: 'info',
-          message: 'Email not verified yet. Open the link in your inbox first.',
-        });
+        if (mountedRef.current) {
+          setNotice({
+            tone: 'info',
+            message: 'Email not verified yet. Open the link in your inbox first.',
+          });
+        }
         return;
       }
 
@@ -422,9 +465,14 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
       await onVerificationComplete();
     } catch (error) {
-      setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      if (mountedRef.current) {
+        setNotice({ tone: 'error', message: mapFirebaseAuthError(error) });
+      }
     } finally {
-      setSubmitting(false);
+      submittingRef.current = false;
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 

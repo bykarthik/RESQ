@@ -75,10 +75,21 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
 
   const resetTimerRef = useRef<number | null>(null);
   const triggeredRef = useRef(false);
+  const activeConfirmingRef = useRef(activeConfirming);
+  activeConfirmingRef.current = activeConfirming;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
   const [isDragging, setIsDragging] = useState(false);
   const [internalConfirmed, setInternalConfirmed] = useState(false);
 
   const confirmed = internalConfirmed || activeConfirming;
+
+  const clearResetTimer = useCallback(() => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+  }, []);
 
   const applyPositions = useCallback(
     (dx: number, trackWidth: number, maxTravel: number, animate: boolean) => {
@@ -107,14 +118,28 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
     [thumbSize]
   );
 
+  const resetSliderToOrigin = useCallback(() => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    const width = rect?.width && rect.width > 0 ? rect.width : dragRef.current.trackWidth;
+    const maxTravel = Math.max(1, width - thumbHorizontalTotal);
+    dragRef.current.trackWidth = width;
+    dragRef.current.maxTravel = maxTravel;
+    dragRef.current.dx = 0;
+    triggeredRef.current = false;
+    setInternalConfirmed(false);
+    applyPositions(0, width, maxTravel, true);
+  }, [applyPositions, thumbHorizontalTotal]);
+
   const triggerDispatch = useCallback(() => {
-    if (triggeredRef.current || disabled) return;
+    if (triggeredRef.current || disabledRef.current) return;
     triggeredRef.current = true;
     const rect = trackRef.current?.getBoundingClientRect();
-    const width = rect?.width ?? dragRef.current.trackWidth;
+    const width = rect?.width && rect.width > 0 ? rect.width : dragRef.current.trackWidth;
     const maxTravel = Math.max(1, width - thumbHorizontalTotal);
     dragRef.current.active = false;
     dragRef.current.pointerId = null;
+    dragRef.current.trackWidth = width;
+    dragRef.current.maxTravel = maxTravel;
     dragRef.current.dx = maxTravel;
     setIsDragging(false);
     setInternalConfirmed(true);
@@ -122,47 +147,41 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
 
     onConfirm();
 
-    if (resetTimerRef.current !== null) {
-      window.clearTimeout(resetTimerRef.current);
-    }
+    clearResetTimer();
     resetTimerRef.current = window.setTimeout(() => {
-      if (!activeConfirming) {
-        triggeredRef.current = false;
-        dragRef.current.dx = 0;
-        setInternalConfirmed(false);
-        applyPositions(0, width, maxTravel, true);
-      }
       resetTimerRef.current = null;
-    }, 2200);
-  }, [activeConfirming, applyPositions, disabled, onConfirm, thumbHorizontalTotal]);
+      if (!activeConfirmingRef.current && !disabledRef.current) {
+        resetSliderToOrigin();
+      }
+    }, 550);
+  }, [applyPositions, clearResetTimer, onConfirm, resetSliderToOrigin, thumbHorizontalTotal]);
 
   useEffect(() => {
     if (activeConfirming) {
+      clearResetTimer();
       const rect = trackRef.current?.getBoundingClientRect();
-      const width = rect?.width ?? dragRef.current.trackWidth;
+      const width = rect?.width && rect.width > 0 ? rect.width : dragRef.current.trackWidth;
       const maxTravel = Math.max(1, width - thumbHorizontalTotal);
+      dragRef.current.trackWidth = width;
+      dragRef.current.maxTravel = maxTravel;
       applyPositions(maxTravel, width, maxTravel, true);
       return;
     }
 
     if (!disabled && triggeredRef.current) {
-      triggeredRef.current = false;
-      dragRef.current.dx = 0;
-      setInternalConfirmed(false);
-      applyPositions(0, dragRef.current.trackWidth, dragRef.current.maxTravel, true);
+      clearResetTimer();
+      resetSliderToOrigin();
     }
-  }, [activeConfirming, applyPositions, disabled, thumbHorizontalTotal]);
+  }, [activeConfirming, applyPositions, clearResetTimer, disabled, resetSliderToOrigin, thumbHorizontalTotal]);
 
   useEffect(() => {
     return () => {
       if (dragRef.current.rafId !== null) {
         window.cancelAnimationFrame(dragRef.current.rafId);
       }
-      if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current);
-      }
+      clearResetTimer();
     };
-  }, []);
+  }, [clearResetTimer]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled || confirmed || triggeredRef.current) return;
@@ -221,7 +240,10 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
     });
   };
 
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+  const finishDrag = (
+    e: React.PointerEvent<HTMLDivElement>,
+    committed: boolean
+  ) => {
     const state = dragRef.current;
     if (!state.active || state.pointerId !== e.pointerId) return;
 
@@ -244,9 +266,10 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
     );
     state.active = false;
     state.pointerId = null;
+    state.pendingClientX = null;
     setIsDragging(false);
 
-    if (!triggeredRef.current && finalDx / state.maxTravel >= 0.78) {
+    if (committed && !triggeredRef.current && finalDx / state.maxTravel >= 0.78) {
       triggerDispatch();
       return;
     }
@@ -308,8 +331,9 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
         aria-pressed={confirmed}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
+        onPointerUp={(e) => finishDrag(e, true)}
+        onPointerCancel={(e) => finishDrag(e, false)}
+        onLostPointerCapture={(e) => finishDrag(e, false)}
         onKeyDown={handleKeyDown}
         style={{
           background:
@@ -375,10 +399,10 @@ export const SlideToRequestSlider: React.FC<SlideToRequestSliderProps> = ({
         {confirmed && (
           <span
             aria-hidden="true"
-            className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[56px] z-20 flex items-center justify-center gap-2 text-[13px] sm:text-[13.5px] font-semibold text-white whitespace-nowrap"
+            className="resq-fade-in pointer-events-none absolute inset-y-0 left-4 right-[56px] z-20 flex items-center justify-center gap-2 overflow-hidden text-[13px] sm:text-[13.5px] font-semibold text-white whitespace-nowrap"
           >
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" aria-hidden="true" />
-            <span>{confirmingLabel}</span>
+            <span className="min-w-0 truncate">{confirmingLabel}</span>
           </span>
         )}
 

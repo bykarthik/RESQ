@@ -2039,12 +2039,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     className="motion-safe:animate-[resq-fade-up_150ms_cubic-bezier(0.16,1,0.3,1)_both] rounded-2xl border border-slate-200/85 bg-[#F8FAFC]/90 px-3.5 py-2.5 space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
                         <ShieldCheck
                           className="h-3.5 w-3.5 shrink-0 text-[#059669]"
                           aria-hidden="true"
                         />
-                        <span>Onboard · {TIER_EQUIPMENT_DETAILS[selectedTierObj.id].shortLabel}</span>
+                        <span className="truncate">Onboard · {TIER_EQUIPMENT_DETAILS[selectedTierObj.id].shortLabel}</span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#A7F3D0]/85 bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857] tabular-nums">
                         <span

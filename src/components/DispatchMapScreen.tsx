@@ -223,7 +223,7 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
 
   useEffect(() => {
     if (hospitals.length === 0) {
-      if (activeDispatch?.hospitalName && !hospitalsLoading) {
+      if (activeDispatch?.hospitalName) {
         setSelectedHospital((prev) =>
           prev ?? {
             id: activeDispatch.hospitalId || 'nearest-emergency-center',
@@ -367,6 +367,7 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
       setDispatchError(
         'You appear to be offline. Reconnect to dispatch via RESQ or call 112 immediately.'
       );
+      setSheetCollapsed(false);
       return;
     }
 
@@ -428,6 +429,7 @@ const DispatchMapContent: React.FC<DispatchMapScreenProps> = ({
     } catch (err) {
       if (!cancelledRef.current) {
         setDispatchStage('idle');
+        setSheetCollapsed(false);
         setDispatchError(
           formatUserFriendlyError(
             err,

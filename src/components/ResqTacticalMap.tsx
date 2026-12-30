@@ -248,13 +248,18 @@ export const ResqTacticalMap: React.FC<ResqTacticalMapProps> = memo(({
   );
 
   const etaMins = useMemo(() => {
-    if (!routeTelemetry?.durationMillis) return null;
-    return Math.max(1, Math.round(routeTelemetry.durationMillis / 60000));
+    const ms = routeTelemetry?.durationMillis;
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null;
+    return Math.max(1, Math.round(ms / 60000));
   }, [routeTelemetry]);
 
   const distKm = useMemo(() => {
-    if (!routeTelemetry?.distanceMeters) return null;
-    return (routeTelemetry.distanceMeters / 1000).toFixed(1);
+    const meters = routeTelemetry?.distanceMeters;
+    if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) {
+      return null;
+    }
+    const km = meters / 1000;
+    return km < 0.1 ? '0.1' : km.toFixed(1);
   }, [routeTelemetry]);
 
   const showActiveUnit =

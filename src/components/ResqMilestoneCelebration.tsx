@@ -1129,6 +1129,7 @@ export function ResqMilestoneCelebration({
   const finishExitTransition = useCallback(() => {
     if (exitCompletedRef.current) return;
     exitCompletedRef.current = true;
+    stopAllCelebrationSounds();
     if (exitClearTimerRef.current !== null) {
       window.clearTimeout(exitClearTimerRef.current);
       exitClearTimerRef.current = null;
@@ -1565,7 +1566,7 @@ export function ResqMilestoneCelebration({
                       ease: [0.22, 1, 0.36, 1],
                     }
               }
-              className="text-[24px] sm:text-[27px] leading-[1.1] font-black tracking-[-0.02em] text-center text-[#DC2626] whitespace-nowrap select-none"
+              className="text-[22px] min-[375px]:text-[24px] sm:text-[27px] leading-[1.1] font-black tracking-[-0.02em] text-center text-[#DC2626] whitespace-nowrap select-none"
               style={{
                 willChange: 'transform, opacity',
               }}

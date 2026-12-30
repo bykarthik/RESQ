@@ -1101,6 +1101,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
     stage: DriverTripStage;
     ts: number;
   } | null>(null);
+  const mountedRef = useRef<boolean>(true);
+  const isOnlineRef = useRef<boolean>(isOnline);
+  isOnlineRef.current = isOnline;
   const mapGlowFilterId = useId();
 
   const unitCode = 'ALS-04';
@@ -1132,7 +1135,9 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
   }, [isOnline]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -1238,6 +1243,10 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const executeSwap = () => {
+      if (!mountedRef.current || !isOnlineRef.current) {
+        isAdvancingRef.current = false;
+        return;
+      }
       if (!req.isSimulated) {
         const updatedList = updateSharedDriverDispatch(req.id, (prev) => ({
           ...prev,
@@ -1261,6 +1270,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
       setCardTransition('entering');
       enterTimerRef.current = window.setTimeout(() => {
+        if (!mountedRef.current) return;
         setCardTransition('idle');
         enterTimerRef.current = null;
         isAdvancingRef.current = false;
@@ -1872,16 +1882,16 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
 
                       <div className="mt-4 space-y-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-4 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
                         <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#64748B]">
                               Patient
                             </p>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                              <p className="truncate text-[16px] font-bold text-[#0F172A]">
+                            <div className="mt-0.5 flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                              <p className="min-w-0 max-w-full truncate text-[16px] font-bold text-[#0F172A]">
                                 {activeTrip.patientName}
                               </p>
                               {activeTrip.bloodGroup && activeTrip.bloodGroup !== 'Unknown' && (
-                                <span className="inline-flex items-center rounded-full border border-red-200/80 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#B91C1C]">
+                                <span className="inline-flex shrink-0 items-center rounded-full border border-red-200/80 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-[#B91C1C]">
                                   Blood {activeTrip.bloodGroup}
                                 </span>
                               )}
@@ -2151,7 +2161,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     {/* Metrics Row: Clean 3-column DISTANCE · ETA · FARE tiles */}
                     <div className="mt-3 grid grid-cols-3 gap-2">
                       <div
-                        className="rounded-2xl px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(15,23,42,0.1)]"
+                        className="min-w-0 rounded-2xl px-2 py-2 sm:px-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(15,23,42,0.1)]"
                         style={{
                           background: 'rgba(255, 255, 255, 0.38)',
                           border: '1px solid rgba(255, 255, 255, 0.55)',
@@ -2160,13 +2170,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#475569]">
                           Distance
                         </p>
-                        <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#0F172A]">
+                        <p className="mt-0.5 truncate text-[14.5px] sm:text-[16px] font-extrabold tabular-nums text-[#0F172A]">
                           {incomingRequest.distanceKm} km
                         </p>
                       </div>
 
                       <div
-                        className="rounded-2xl px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(225,25,32,0.12)]"
+                        className="min-w-0 rounded-2xl px-2 py-2 sm:px-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(225,25,32,0.12)]"
                         style={{
                           background: 'rgba(255, 255, 255, 0.38)',
                           border: '1px solid rgba(255, 255, 255, 0.55)',
@@ -2175,13 +2185,13 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#991B1B]">
                           ETA
                         </p>
-                        <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#E11920]">
+                        <p className="mt-0.5 truncate text-[14.5px] sm:text-[16px] font-extrabold tabular-nums text-[#E11920]">
                           {incomingRequest.etaMinutes} min
                         </p>
                       </div>
 
                       <div
-                        className="rounded-2xl px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(5,150,105,0.12)]"
+                        className="min-w-0 rounded-2xl px-2 py-2 sm:px-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_12px_-6px_rgba(5,150,105,0.12)]"
                         style={{
                           background: 'rgba(255, 255, 255, 0.38)',
                           border: '1px solid rgba(255, 255, 255, 0.55)',
@@ -2190,7 +2200,7 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#065F46]">
                           Fare
                         </p>
-                        <p className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#059669]">
+                        <p className="mt-0.5 truncate text-[14.5px] sm:text-[16px] font-extrabold tabular-nums text-[#059669]">
                           {incomingRequest.fareLabel}
                         </p>
                       </div>
@@ -2233,12 +2243,12 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                         border: '1px solid rgba(255, 255, 255, 0.55)',
                       }}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/75 bg-white/75 text-[#0F172A] shadow-xs">
                           <UserIcon className="h-4 w-4" aria-hidden="true" />
                         </div>
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <p className="truncate text-[14.5px] font-bold text-[#0F172A]">
+                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                          <p className="min-w-0 max-w-full truncate text-[14.5px] font-bold text-[#0F172A]">
                             {incomingRequest.patientName}
                           </p>
                           {incomingRequest.bloodGroup &&
@@ -2352,11 +2362,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     boxShadow: '0 12px 28px -12px rgba(15,23,42,0.16)',
                   }}
                 >
-                  <div className="rounded-[21px] bg-white/90 p-5 backdrop-blur-xl">
-                    <p className="text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                  <div className="rounded-[21px] bg-white/90 p-4 sm:p-5 backdrop-blur-xl">
+                    <p className="text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
                       Today’s Trips
                     </p>
-                    <p className="mt-1 font-[family-name:var(--font-display)] text-[30px] font-extrabold tabular-nums text-[#0F172A]">
+                    <p className="mt-1 truncate font-[family-name:var(--font-display)] text-[24px] sm:text-[30px] font-extrabold tabular-nums text-[#0F172A]">
                       {todayStats.count}
                     </p>
                   </div>
@@ -2371,11 +2381,11 @@ export const DriverDashboardScreen: React.FC<DriverDashboardScreenProps> = ({
                     boxShadow: '0 12px 28px -12px rgba(15,23,42,0.16)',
                   }}
                 >
-                  <div className="rounded-[21px] bg-white/90 p-5 backdrop-blur-xl">
-                    <p className="text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
+                  <div className="rounded-[21px] bg-white/90 p-4 sm:p-5 backdrop-blur-xl">
+                    <p className="text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#64748B]">
                       Today’s Earnings
                     </p>
-                    <p className="mt-1 font-[family-name:var(--font-display)] text-[30px] font-extrabold tabular-nums text-[#059669]">
+                    <p className="mt-1 truncate font-[family-name:var(--font-display)] text-[24px] sm:text-[30px] font-extrabold tabular-nums text-[#059669]">
                       {todayStats.earningsLabel}
                     </p>
                   </div>
